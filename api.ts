@@ -176,78 +176,59 @@ app.get("/rooms/:roomId", (req, res) => {
         })
 })
 
-// app.post("/play", (req, res) => {
-// const {userId, roomId, results, choice, nombre, online, start} = req.body
+ 
 
-// if(!roomId){
-//    return res.status(400).json({
-//     message: "Se requiere roomId"
-//    })
-// }
-// //Recibo los datos de una room especifica que paso por postman
-// const roomRef = rtdb.ref(`rooms/${roomId}`)
-// roomRef.once("value")
-// .then((snapshot) => {
-//     res.json(snapshot.val())
-// })
-
-
-// roomRef.once("value")
-// .then((snapshot) => {
-//     if(!snapshot.exists){
-//         return res.status(400).json({
-//             message: "La room no existe"
-//         })
-//     }
-// })
-
-// roomRef.once("value")
-// .then((snapshot) =>{
-//      res.json({
-//         ...req.body
-//      })
-// })
-
-// // const roomCurrentGameRef = rtdb.ref("room/" +  + "/currentGame")
-// })
-
-
+// Se unen los jugadores a la misma roomId y se guardan los datos de la jugada
 app.post("/play", (req, res) => {
-    const {userId, roomId, choice, name, online, start} = req.body
+  const { userId, roomId, choice, name, online, start } = req.body;
 
 
-    // Valida que este recibiendo todos los datos
-    if (!userId || !roomId || !choice || !name) {
-        return res.status(400).json({
-        message: "Faltan datos obligatorios"
-        });
-    }
+    // Valida que esten todos los datos obligatorios 
+  if (!userId || !roomId || !choice || !name) {
+    res.status(400).json({ message: "Faltan datos obligatorios" });
+    return;
+  }
 
-    const  playerRef = rtdb.ref(`rooms/${roomId}/currentGame/${userId}`)
 
-    // Guarda la jugada
+/*
+Deberia comparar el roomId corto con el largo para que pueda ingresar el segundo jugador?
+*/
+  const roomRef = rtdb.ref(`rooms/${roomId}`);
+  const playerRef = rtdb.ref(`rooms/${roomId}/currentGame/${userId}`);
 
-    playerRef.set({
-        choice, 
-        name, 
-        online, 
+
+//   Compruebo de que la room exista
+  roomRef.once("value")
+    .then(snapshot => {
+      if (!snapshot.exists()) {
+        res.status(404).json({ message: "La room no existe" });
+        return;
+      }
+
+      return playerRef.set({
+        choice,
+        name,
+        online,
         start
+      });
     })
     .then(() => {
-        res.json({
-            message: "Jugada guardada correctamente"
-        })
+      res.json({ message: "Jugada guardada correctamente" });
     })
-    .catch((err) => {
-        console.log(err)
-        res.status(500).json({
-            message: "Error al guardar la jugada"
-        })
+    .catch(error => {
+      console.error(error);
+      res.status(500).json({
+        message: "Error al guardar la jugada"
+      });
+    });
+});
 
-    })
 
 
-})
+
+
+// Crear endpoint para guardar el score de la play (el score debe guardarse en la firestore)
+
 
 
 
